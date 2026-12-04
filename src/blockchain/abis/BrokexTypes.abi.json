@@ -1,0 +1,177 @@
+[
+  {
+    "type": "error",
+    "name": "AaveNotConfigured",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "AssetAlreadyRegistered",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "AssetNotActive",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "AssetNotRegistered",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "BackstopInsufficient",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "DeadlineExpired",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientFreeShares",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientPosition",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientVaultLiquidity",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidCallback",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidLeverage",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidParameter",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "LtvExceedsMax",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MarginTooSmallForFee",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MaxAssetsReached",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoPendingClose",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoRecallNeeded",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotLiquidatable",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NothingToClaim",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OpensPaused",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OracleDeviationTooHigh",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OrderConditionNotMet",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OrderExpired",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OrderNotActive",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OrderStaleEpoch",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PendingCloseExists",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PendingCloseNotExpired",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "QueueNotEmpty",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ShortCapExceeded",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ShortNotEnabled",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SlippageExceeded",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "TwapUnavailable",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Unauthorized",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAddress",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAmount",
+    "inputs": []
+  }
+]
