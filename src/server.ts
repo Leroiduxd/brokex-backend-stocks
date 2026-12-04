@@ -206,10 +206,13 @@ export async function buildBrokexApp(options: BuildAppOptions = {}): Promise<Bro
   };
 }
 
-// Direct CLI entrypoint
+// Direct CLI or PM2 fork entrypoint (skip auto-start when imported by Vitest or scripts)
+const entryArg = process.argv[1] ?? "";
 const isDirectEntry =
-  process.argv[1] &&
-  (process.argv[1].endsWith("/server.ts") || process.argv[1].endsWith("/server.js"));
+  !process.env.VITEST &&
+  (entryArg.endsWith("/server.ts") ||
+    entryArg.endsWith("/server.js") ||
+    entryArg.includes("ProcessContainerFork"));
 
 if (isDirectEntry) {
   buildBrokexApp()
