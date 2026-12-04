@@ -2,6 +2,8 @@
 
 Complete Node.js + TypeScript + Fastify + Viem + SQLite (WAL) backend for **Brokex V1** on Base Mainnet (`chainId = 8453`).
 
+> **Full Architecture & API Documentation (with Mermaid diagrams):** see [DOCS.md](./DOCS.md).
+
 ## Contract Source Verification
 
 - **Authoritative Branch:** `cleanup/final-contract-simplification`
