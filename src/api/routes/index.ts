@@ -4,8 +4,10 @@ import { createControllers, type ApiServices } from "../controllers/index.js";
 export function registerApiRoutes(app: FastifyInstance, services: ApiServices) {
   const c = createControllers(services);
 
-  // Health root
+  // Health & API Docs root
   app.get("/health", c.health);
+  app.get("/api/v1", c.apiDocs);
+  app.get("/api/v1/docs", c.apiDocs);
   app.get("/api/v1/health", c.health);
   app.get("/api/v1/config", c.protocolConfig);
 

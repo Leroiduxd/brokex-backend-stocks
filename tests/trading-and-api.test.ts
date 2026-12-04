@@ -132,5 +132,10 @@ describe("REST API, Initial Restrictions, Market Universe & News", () => {
     const monRes = await ctx.app.inject({ method: "GET", url: "/api/v1/monitoring/overview" });
     expect(monRes.statusCode).toBe(200);
     expect(monRes.json().health.sqlite.ok).toBe(true);
+
+    const docsRes = await ctx.app.inject({ method: "GET", url: "/api/v1/docs" });
+    expect(docsRes.statusCode).toBe(200);
+    expect(docsRes.json().endpointsCount).toBeGreaterThanOrEqual(35);
+    expect(docsRes.json().websocketEventsCount).toBe(16);
   });
 });

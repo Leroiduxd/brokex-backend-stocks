@@ -9,7 +9,9 @@ const __dirname = path.dirname(__filename);
 export const BACKEND_ROOT = path.resolve(__dirname, "../..");
 export const REPO_ROOT = path.resolve(BACKEND_ROOT, "..");
 
-dotenv.config({ path: path.join(BACKEND_ROOT, ".env") });
+if (!process.env.VITEST) {
+  dotenv.config({ path: path.join(BACKEND_ROOT, ".env") });
+}
 
 const boolFromEnv = (defaultVal: boolean) =>
   z

@@ -12,6 +12,7 @@ import type { Repositories } from "../../database/repositories/index.js";
 import { getSafeConfigSummary, type AppConfig } from "../../config/index.js";
 import type { DiscoveredProtocol } from "../../blockchain/discovery/index.js";
 import { ABI_MANIFEST } from "../../blockchain/abis/index.js";
+import { buildApiDocsPayload } from "../docs/index.js";
 
 export interface ApiServices {
   cfg: AppConfig;
@@ -30,6 +31,9 @@ export interface ApiServices {
 
 export function createControllers(s: ApiServices) {
   return {
+    // API Catalog & Docs
+    apiDocs: async () => buildApiDocsPayload(s.cfg, s.protocol),
+
     // Vault
     vaultOverview: async () => s.vault.getOverview(),
     vaultBalanceSheet: async () => s.vault.getBalanceSheet(),
