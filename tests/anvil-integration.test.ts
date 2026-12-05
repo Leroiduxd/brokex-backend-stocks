@@ -24,7 +24,7 @@ import { openDatabase } from "../src/database/index.js";
 import { createRepositories } from "../src/database/repositories/index.js";
 import { EventProcessor } from "../src/indexer/backfill/index.js";
 import { runHistoricalBackfill } from "../src/indexer/listeners/index.js";
-import { SponsoredTransactionManager } from "../src/paymaster/index.js";
+import { createKeeperExecutor } from "../src/keeper/index.js";
 import { createLogger } from "../src/utils/logger.js";
 import { RealtimeEventBus } from "../src/websocket/index.js";
 import { FifoKeeperWorker } from "../src/workers/fifo/index.js";
@@ -440,7 +440,7 @@ describe("Live Anvil EVM Integration: Real Brokex Contracts + Discovery + Indexe
     expect(repos.fifo.getQueue(8453).length).toBe(1);
 
     // 6. Run Order Executor, Liquidation Bot (healthy = skipped), & FIFO Keeper in DRY-RUN mode
-    const txManager = await SponsoredTransactionManager.create({
+    const txManager = await createKeeperExecutor({
       publicClient,
       cfg,
       protocol: discovered,
@@ -491,24 +491,22 @@ describe("Live Anvil EVM Integration: Real Brokex Contracts + Discovery + Indexe
 
     // Verify triggered orders (TP #1, Limit Open #2, Limit Close #3), FIFO, and Liquidation passed real contract simulation,
     // while untriggered Stop Loss (#4) and cancelled order (#5) were NOT triggered!
-    const userOps = repos.infra.getRecentUserOps(10) as Array<{
+    const keeperOps = repos.infra.getKeeperOperations({ limit: 20 }) as Array<{
       op_key: string;
       function_name: string;
-      execution_status: string;
-      sponsorship_status: string;
+      status: string;
     }>;
-    const names = userOps.map((u) => u.function_name);
+    const names = keeperOps.map((u) => u.function_name);
     expect(names).toContain("BrokexRouter.executeOrder");
     expect(names).toContain("BrokexVault.processWithdrawals");
     expect(names).toContain("LongManager.liquidateLong");
-    expect(userOps.some((u) => u.op_key === "executeOrder:8453:1")).toBe(true);
-    expect(userOps.some((u) => u.op_key === "executeOrder:8453:2")).toBe(true);
-    expect(userOps.some((u) => u.op_key === "executeOrder:8453:3")).toBe(true);
-    expect(userOps.some((u) => u.op_key === "executeOrder:8453:4")).toBe(false);
-    expect(userOps.some((u) => u.op_key === "executeOrder:8453:5")).toBe(false);
-    for (const u of userOps) {
-      expect(u.execution_status).toBe("DRY_RUN");
-      expect(u.sponsorship_status).toBe("DRY_RUN");
+    expect(keeperOps.some((u) => u.op_key === "executeOrder:8453:1")).toBe(true);
+    expect(keeperOps.some((u) => u.op_key === "executeOrder:8453:2")).toBe(true);
+    expect(keeperOps.some((u) => u.op_key === "executeOrder:8453:3")).toBe(true);
+    expect(keeperOps.some((u) => u.op_key === "executeOrder:8453:4")).toBe(false);
+    expect(keeperOps.some((u) => u.op_key === "executeOrder:8453:5")).toBe(false);
+    for (const u of keeperOps) {
+      expect(u.status).toBe("DRY_RUN");
     }
 
     db.close();

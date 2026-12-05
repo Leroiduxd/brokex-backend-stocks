@@ -95,9 +95,10 @@ npm start               # Runs compiled production server
 2. **Dry-Run By Default**:
    - `BOT_DRY_RUN=true` and `BOT_EXECUTION_ENABLED=false` are enabled by default. All Keeper operations are simulated via `eth_call` and logged to `user_operations` / `paymaster_operations` without broadcasting.
    - Only enable execution (`BOT_DRY_RUN=false`, `BOT_EXECUTION_ENABLED=true`) after verifying `CDP_PAYMASTER_URL`, `KEEPER_SMART_ACCOUNT_ADDRESS`, and `GET /api/v1/monitoring/overview`.
-3. **Paymaster Policy Guardrails**:
-   - `PAYMASTER_REQUIRED=true` guarantees the backend **never** silently falls back to an unsponsored EOA transaction if sponsorship is unavailable or rejected.
-   - Only `BrokexRouter.executeOrder`, `LongManager.liquidateLong`, and `BrokexVault.processWithdrawals` are allowlisted.
+3. **Dual Keeper Execution Mode (`DIRECT` & `PAYMASTER`)**:
+   - `KEEPER_EXECUTION_MODE=DIRECT` (default): Keeper EOA signs and submits transactions directly on Base Mainnet (chain ID `8453`), paying gas in ETH with serialized nonce management, Base L1 fee estimation, `KEEPER_MIN_ETH_BALANCE`, `KEEPER_MAX_TX_COST_ETH`, and `KEEPER_MAX_DAILY_GAS_ETH` protections. Coinbase Paymaster/Bundler credentials are not required.
+   - `KEEPER_EXECUTION_MODE=PAYMASTER`: Preserves Coinbase Smart Account, CDP Bundler, EntryPoint, and CDP Paymaster sponsorship (`PAYMASTER_REQUIRED=true` never silently falls back to `DIRECT`).
+   - Only `BrokexRouter.executeOrder`, `LongManager.liquidateLong`, and `BrokexVault.processWithdrawals` are allowlisted in both modes.
    - `SHORT_ENABLED=false` and `AAVE_ENABLED=false` are enforced at both policy and worker layers.
 4. **Accounting Integrity**:
    - All financial amounts are stored in SQLite as exact integer strings (`TEXT`).
@@ -113,11 +114,11 @@ npm start               # Runs compiled production server
 - **Trading**: `/api/v1/trading/overview`, `/positions`, `/positions/:id`, `/orders`, `/orders/:id`, `/history`, `/liquidations`, `/asset/:asset`
 - **Market Data & Assets**: `/api/v1/assets`, `/api/v1/assets/:symbol`, `/api/v1/market-data/:symbol`, `/api/v1/activity`
 - **News**: `/api/v1/news`, `/api/v1/news/:id`, `/api/v1/news/company/:ticker`, `/api/v1/news/alerts`, `/api/v1/news/market`
-- **Monitoring & Paymaster**: `/api/v1/health`, `/api/v1/config`, `/api/v1/monitoring/overview`, `/api/v1/monitoring/logs`, `/api/v1/monitoring/providers`, `/api/v1/paymaster/status`, `/api/v1/paymaster/operations`, `/api/v1/bots/status`
+- **Monitoring, Keeper & Paymaster**: `/api/v1/health`, `/api/v1/config`, `/api/v1/monitoring/overview`, `/api/v1/monitoring/logs`, `/api/v1/monitoring/providers`, `/api/v1/keeper/status`, `/api/v1/keeper/operations`, `/api/v1/paymaster/status`, `/api/v1/paymaster/operations`, `/api/v1/bots/status`
 
 ### WebSocket (`ws://<host>:<port>/ws`)
 Subscribe optionally by sending:
 ```json
 { "action": "subscribe", "topics": ["vault:update", "position:update", "order:executed", "market:pool:update", "news:alert"] }
 ```
-Events emitted: `vault:update`, `fifo:update`, `position:update`, `order:new`, `order:executed`, `order:cancelled`, `liquidation:new`, `activity:new`, `market:quote:update`, `market:pool:update`, `news:new`, `news:alert`, `paymaster:status`, `paymaster:operation`, `bot:status`, `system:health`.
+Events emitted: `vault:update`, `fifo:update`, `position:update`, `order:new`, `order:executed`, `order:cancelled`, `liquidation:new`, `activity:new`, `market:quote:update`, `market:pool:update`, `news:new`, `news:alert`, `keeper:status`, `paymaster:status`, `paymaster:operation`, `bot:status`, `system:health`.

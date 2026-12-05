@@ -5,7 +5,7 @@ import { ABIS } from "../../blockchain/abis/index.js";
 import { simulateAbiContract } from "../../blockchain/contracts/index.js";
 import type { AppConfig } from "../../config/index.js";
 import type { Repositories } from "../../database/repositories/index.js";
-import type { SponsoredTransactionManager } from "../../paymaster/index.js";
+import type { KeeperTransactionExecutor } from "../../keeper/index.js";
 import type { Logger } from "../../utils/logger.js";
 import { isLongOrderType, orderTypeName, priceScaleFactor, sharesToUsdc } from "../../utils/math.js";
 import type { RealtimeEventBus } from "../../websocket/index.js";
@@ -37,7 +37,7 @@ export class OrderExecutorWorker {
     private readonly protocol: DiscoveredProtocol,
     private readonly cfg: AppConfig,
     private readonly repos: Repositories,
-    private readonly txManager: SponsoredTransactionManager,
+    private readonly txManager: KeeperTransactionExecutor,
     private readonly bus: RealtimeEventBus,
     private readonly logger: Logger
   ) {}
@@ -143,7 +143,7 @@ export class OrderExecutorWorker {
             abi: ABIS.BrokexRouter,
             functionName: "executeOrder",
             args: [BigInt(orderId), slippageBound, deadline],
-            account: this.txManager.accountHandle.smartAccountAddress,
+            account: this.txManager.getExecutionAccountAddress(),
           });
         } catch {
           // Order trigger condition not yet met on-chain
@@ -151,7 +151,7 @@ export class OrderExecutorWorker {
         }
 
         const opKey = `executeOrder:${this.protocol.chainId}:${orderId}`;
-        const result = await this.txManager.executeSponsoredOperation({
+        const result = await this.txManager.executeOperation({
           opKey,
           targetContract: this.protocol.contracts.router,
           abiName: "BrokexRouter",

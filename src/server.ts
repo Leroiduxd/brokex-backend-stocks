@@ -9,7 +9,7 @@ import { openDatabase, type SqliteDb } from "./database/index.js";
 import { createRepositories, type Repositories } from "./database/repositories/index.js";
 import { BlockchainIndexer } from "./indexer/index.js";
 import { MonitoringService } from "./monitoring/index.js";
-import { SponsoredTransactionManager } from "./paymaster/index.js";
+import { createKeeperExecutor, type KeeperTransactionExecutor } from "./keeper/index.js";
 import { AnalyticsService } from "./services/analytics/index.js";
 import { AssetsService } from "./services/assets/index.js";
 import { FifoService } from "./services/fifo/index.js";
@@ -33,7 +33,7 @@ export interface BrokexAppContext {
   clients: BlockchainClients;
   protocol: DiscoveredProtocol | null;
   indexer: BlockchainIndexer | null;
-  txManager: SponsoredTransactionManager | null;
+  txManager: KeeperTransactionExecutor | null;
   orderExecutor: OrderExecutorWorker | null;
   liquidationWorker: LongLiquidationWorker | null;
   fifoKeeper: FifoKeeperWorker | null;
@@ -73,14 +73,14 @@ export async function buildBrokexApp(options: BuildAppOptions = {}): Promise<Bro
     );
   }
 
-  let txManager: SponsoredTransactionManager | null = null;
+  let txManager: KeeperTransactionExecutor | null = null;
   let indexer: BlockchainIndexer | null = null;
   let orderExecutor: OrderExecutorWorker | null = null;
   let liquidationWorker: LongLiquidationWorker | null = null;
   let fifoKeeper: FifoKeeperWorker | null = null;
 
   if (protocol) {
-    txManager = await SponsoredTransactionManager.create({
+    txManager = await createKeeperExecutor({
       publicClient: clients.httpClient,
       cfg,
       protocol,
@@ -89,6 +89,10 @@ export async function buildBrokexApp(options: BuildAppOptions = {}): Promise<Bro
       logger,
     });
     indexer = new BlockchainIndexer(clients, protocol, cfg, repos, bus, logger);
+    txManager.setOnOperationExecuted?.(async () => {
+      await indexer?.pollTick();
+      await indexer?.reconcileTick();
+    });
     orderExecutor = new OrderExecutorWorker(
       clients.httpClient,
       protocol,

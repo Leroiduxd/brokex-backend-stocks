@@ -17,6 +17,7 @@ export type WsEventTopic =
   | "market:pool:update"
   | "news:new"
   | "news:alert"
+  | "keeper:status"
   | "paymaster:status"
   | "paymaster:operation"
   | "bot:status"

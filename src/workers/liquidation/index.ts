@@ -5,7 +5,7 @@ import type { DiscoveredProtocol } from "../../blockchain/discovery/index.js";
 import { readLongHealth, readLongPosition } from "../../blockchain/readers/index.js";
 import type { AppConfig } from "../../config/index.js";
 import type { Repositories } from "../../database/repositories/index.js";
-import type { SponsoredTransactionManager } from "../../paymaster/index.js";
+import type { KeeperTransactionExecutor } from "../../keeper/index.js";
 import type { Logger } from "../../utils/logger.js";
 import type { RealtimeEventBus } from "../../websocket/index.js";
 import type { WorkerStatusSnapshot } from "../order-executor/index.js";
@@ -25,7 +25,7 @@ export class LongLiquidationWorker {
     private readonly protocol: DiscoveredProtocol,
     private readonly cfg: AppConfig,
     private readonly repos: Repositories,
-    private readonly txManager: SponsoredTransactionManager,
+    private readonly txManager: KeeperTransactionExecutor,
     private readonly bus: RealtimeEventBus,
     private readonly logger: Logger
   ) {}
@@ -102,14 +102,14 @@ export class LongLiquidationWorker {
             abi: ABIS.LongManager,
             functionName: "liquidateLong",
             args: [asset, trader, 0n, minUsdcOut, deadline],
-            account: this.txManager.accountHandle.smartAccountAddress,
+            account: this.txManager.getExecutionAccountAddress(),
           });
         } catch {
           continue;
         }
 
         const opKey = `liquidateLong:${this.protocol.chainId}:${asset.toLowerCase()}:${trader.toLowerCase()}:${pos.positionEpoch}`;
-        const result = await this.txManager.executeSponsoredOperation({
+        const result = await this.txManager.executeOperation({
           opKey,
           targetContract: this.protocol.contracts.longManager,
           abiName: "LongManager",

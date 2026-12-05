@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import type { Address } from "viem";
+import { formatEther, parseEther, type Address } from "viem";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,9 +53,19 @@ const envSchema = z.object({
 
   OWNER_ADDRESS: optionalAddress,
   TREASURY_ADDRESS: optionalAddress,
+  KEEPER_EXECUTION_MODE: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim().toUpperCase() : "DIRECT"))
+    .pipe(z.enum(["DIRECT", "PAYMASTER"])),
   KEEPER_SIGNER_ADDRESS: optionalAddress,
   KEEPER_SMART_ACCOUNT_ADDRESS: optionalAddress,
   KEEPER_SIGNER_PRIVATE_KEY: z.string().optional().default(""),
+  KEEPER_MIN_ETH_BALANCE: z.string().default("0.0005"),
+  KEEPER_LOW_ETH_BALANCE_WARNING: z.string().default("0.001"),
+  KEEPER_MAX_TX_COST_ETH: z.string().default("0.0001"),
+  KEEPER_MAX_DAILY_GAS_ETH: z.string().default("0.002"),
+  KEEPER_TX_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
 
   CDP_PAYMASTER_URL: z.string().optional().default(""),
   CDP_BUNDLER_URL: z.string().optional().default(""),
@@ -228,8 +238,21 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}) {
       ? parsed.DATABASE_PATH
       : path.resolve(BACKEND_ROOT, parsed.DATABASE_PATH);
 
+  const keeperMinEthBalanceWei = parseEther(parsed.KEEPER_MIN_ETH_BALANCE);
+  const keeperLowEthBalanceWarningWei = parseEther(parsed.KEEPER_LOW_ETH_BALANCE_WARNING);
+  const keeperMaxTxCostWei = parseEther(parsed.KEEPER_MAX_TX_COST_ETH);
+  const keeperMaxDailyGasWei = parseEther(parsed.KEEPER_MAX_DAILY_GAS_ETH);
+
+  if (keeperMinEthBalanceWei < 0n || keeperLowEthBalanceWarningWei < 0n || keeperMaxTxCostWei <= 0n || keeperMaxDailyGasWei <= 0n) {
+    throw new Error("Invalid Keeper gas limit configuration: limits must be positive");
+  }
+
   return {
     ...parsed,
+    keeperMinEthBalanceWei,
+    keeperLowEthBalanceWarningWei,
+    keeperMaxTxCostWei,
+    keeperMaxDailyGasWei,
     databasePath: dbPath,
     corsOriginsList: parsed.CORS_ORIGINS.split(",")
       .map((s) => s.trim())
@@ -245,6 +268,18 @@ export function getSafeConfigSummary(cfg: AppConfig) {
     chainId: cfg.BASE_CHAIN_ID,
     deploymentBlock: cfg.DEPLOYMENT_BLOCK,
     vaultConfigured: Boolean(cfg.BROKEX_VAULT_ADDRESS),
+    keeperExecutionMode: cfg.KEEPER_EXECUTION_MODE,
+    keeperGasLimits: {
+      minEthBalanceWei: cfg.keeperMinEthBalanceWei.toString(),
+      minEthBalanceEth: formatEther(cfg.keeperMinEthBalanceWei),
+      lowEthBalanceWarningWei: cfg.keeperLowEthBalanceWarningWei.toString(),
+      lowEthBalanceWarningEth: formatEther(cfg.keeperLowEthBalanceWarningWei),
+      maxTxCostWei: cfg.keeperMaxTxCostWei.toString(),
+      maxTxCostEth: formatEther(cfg.keeperMaxTxCostWei),
+      maxDailyGasWei: cfg.keeperMaxDailyGasWei.toString(),
+      maxDailyGasEth: formatEther(cfg.keeperMaxDailyGasWei),
+      txTimeoutMs: cfg.KEEPER_TX_TIMEOUT_MS,
+    },
     featureFlags: {
       longEnabled: cfg.LONG_ENABLED,
       shortEnabled: cfg.SHORT_ENABLED,

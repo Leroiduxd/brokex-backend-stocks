@@ -11,6 +11,7 @@ export interface EndpointDoc {
     | "Trading"
     | "Assets & Market Data"
     | "AI News"
+    | "Monitoring & Keeper"
     | "Monitoring & Paymaster";
   summary: string;
   description: string;
@@ -576,6 +577,53 @@ export const API_ENDPOINTS_CATALOG: EndpointDoc[] = [
   },
   {
     method: "GET",
+    path: "/api/v1/keeper/status",
+    category: "Monitoring & Keeper",
+    summary: "Statut unifié du Keeper (mode DIRECT ou PAYMASTER)",
+    description:
+      "Retourne le mode d'exécution actif (DIRECT | PAYMASTER), l'adresse EOA Keeper, le Smart Account (si applicable), le solde ETH, l'alerte de solde bas, le prix du gaz, les dépenses journalières et le budget restant, les compteurs de transactions, et l'éventuelle raison de blocage.",
+    returns: {
+      executionMode: "DIRECT | PAYMASTER",
+      keeperEoaAddress: "0x...",
+      smartAccountAddress: "0x... | null",
+      ethBalanceWei: "string (wei)",
+      ethBalanceFormatted: "string (ETH)",
+      ethBalanceWarning: "boolean",
+      ethBalanceTooLow: "boolean",
+      canSign: "boolean",
+      executionEnabled: "boolean",
+      dryRun: "boolean",
+      currentGasPriceWei: "string | null",
+      dailyGasSpentWei: "string",
+      dailyGasBudgetWei: "string",
+      remainingDailyGasBudgetWei: "string",
+      successfulTransactions: "number",
+      failedTransactions: "number",
+      pendingTransactions: "number",
+      lastSuccessfulOrderExecution: "object | null",
+      lastSuccessfulLiquidation: "object | null",
+      lastSuccessfulFifoProcessing: "object | null",
+      blockingReason: "string | null",
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/keeper/operations",
+    category: "Monitoring & Keeper",
+    summary: "Historique unifié des transactions Keeper (DIRECT et PAYMASTER)",
+    queryParams: {
+      mode: "DIRECT | PAYMASTER (optionnel)",
+      status: "PENDING | SUBMITTED | SUCCESS | REVERTED | FAILED | REJECTED | DRY_RUN | DROPPED (optionnel)",
+      limit: "number (défaut: 50, max: 200)",
+      offset: "number (défaut: 0)",
+    },
+    description: "Liste unifiée des transactions directes EOA et des UserOperations sponsorisées stockées dans SQLite.",
+    returns: {
+      array: "Tableau keeper_transactions",
+    },
+  },
+  {
+    method: "GET",
     path: "/api/v1/paymaster/status",
     category: "Monitoring & Paymaster",
     summary: "Statut détaillé Coinbase Smart Account, Paymaster, Bundler & Politique",
@@ -626,6 +674,7 @@ export const WEBSOCKET_EVENTS_CATALOG = [
   { topic: "market:pool:update", description: "Mise à jour on-chain d'une pool Aerodrome CL (spot, TWAP, Chainlink, liquidité)" },
   { topic: "news:new", description: "Nouvel article financier sourcé publié" },
   { topic: "news:alert", description: "Alerte financière importante (importance >= 75)" },
+  { topic: "keeper:status", description: "Mise à jour d'état unifié du Keeper (mode, solde ETH, gaz, blocages)" },
   { topic: "paymaster:status", description: "Changement d'état du Paymaster / Bundler" },
   { topic: "paymaster:operation", description: "Nouvelle UserOperation (DRY_RUN, SUCCESS ou REVERTED)" },
   { topic: "bot:status", description: "Mise à jour d'état d'un worker Keeper" },

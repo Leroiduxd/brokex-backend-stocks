@@ -4,7 +4,7 @@ import { readAbiContract, simulateAbiContract } from "../../blockchain/contracts
 import type { DiscoveredProtocol } from "../../blockchain/discovery/index.js";
 import type { AppConfig } from "../../config/index.js";
 import type { Repositories } from "../../database/repositories/index.js";
-import type { SponsoredTransactionManager } from "../../paymaster/index.js";
+import type { KeeperTransactionExecutor } from "../../keeper/index.js";
 import type { Logger } from "../../utils/logger.js";
 import type { RealtimeEventBus } from "../../websocket/index.js";
 import type { WorkerStatusSnapshot } from "../order-executor/index.js";
@@ -24,7 +24,7 @@ export class FifoKeeperWorker {
     private readonly protocol: DiscoveredProtocol,
     private readonly cfg: AppConfig,
     private readonly repos: Repositories,
-    private readonly txManager: SponsoredTransactionManager,
+    private readonly txManager: KeeperTransactionExecutor,
     private readonly bus: RealtimeEventBus,
     private readonly logger: Logger
   ) {}
@@ -84,7 +84,7 @@ export class FifoKeeperWorker {
           abi: ABIS.BrokexVault,
           functionName: "processWithdrawals",
           args: [batchSize],
-          account: this.txManager.accountHandle.smartAccountAddress,
+          account: this.txManager.getExecutionAccountAddress(),
         });
         simResult = sim.result as readonly [bigint, bigint];
       } catch {
@@ -97,7 +97,7 @@ export class FifoKeeperWorker {
       }
 
       const opKey = `processWithdrawals:${this.protocol.chainId}:${queueHead}:${totalQueuedShares}`;
-      const result = await this.txManager.executeSponsoredOperation({
+      const result = await this.txManager.executeOperation({
         opKey,
         targetContract: vault,
         abiName: "BrokexVault",

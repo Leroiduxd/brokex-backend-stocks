@@ -214,6 +214,7 @@ erDiagram
 ### Monitoring & Paymaster
 - `GET /api/v1/health` & `/api/v1/monitoring/overview` — Bloc Base, délai d'indexation, santé RPC/WS/SQLite/Paymaster/Bundler, état des 3 bots
 - `GET /api/v1/monitoring/logs` & `/monitoring/providers` — Logs des bots et santé des fournisseurs
+- `GET /api/v1/keeper/status` & `/keeper/operations` — Statut unifié du Keeper (`DIRECT` ou `PAYMASTER`), solde ETH, dépenses gaz journalières, historique unifié
 - `GET /api/v1/paymaster/status` & `/paymaster/operations` — État Smart Account, EntryPoints, allowlist, historique `UserOperations`
 - `GET /api/v1/bots/status` — Statut en direct des 3 workers
 - `GET /api/v1/config` — Configuration publique (zéro secret exposé)

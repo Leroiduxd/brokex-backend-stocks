@@ -136,6 +136,6 @@ describe("REST API, Initial Restrictions, Market Universe & News", () => {
     const docsRes = await ctx.app.inject({ method: "GET", url: "/api/v1/docs" });
     expect(docsRes.statusCode).toBe(200);
     expect(docsRes.json().endpointsCount).toBeGreaterThanOrEqual(35);
-    expect(docsRes.json().websocketEventsCount).toBe(16);
+    expect(docsRes.json().websocketEventsCount).toBe(17);
   });
 });

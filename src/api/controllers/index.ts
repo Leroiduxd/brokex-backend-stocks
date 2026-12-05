@@ -7,7 +7,7 @@ import type { MarketDataService } from "../../services/market-data/index.js";
 import type { NewsIntelligenceService } from "../../services/news-intelligence/index.js";
 import type { AnalyticsService } from "../../services/analytics/index.js";
 import type { MonitoringService } from "../../monitoring/index.js";
-import type { SponsoredTransactionManager } from "../../paymaster/index.js";
+import type { KeeperTransactionExecutor } from "../../keeper/index.js";
 import type { Repositories } from "../../database/repositories/index.js";
 import { getSafeConfigSummary, type AppConfig } from "../../config/index.js";
 import type { DiscoveredProtocol } from "../../blockchain/discovery/index.js";
@@ -26,7 +26,7 @@ export interface ApiServices {
   news: NewsIntelligenceService;
   analytics: AnalyticsService;
   monitoring: MonitoringService;
-  txManager: SponsoredTransactionManager | null;
+  txManager: KeeperTransactionExecutor | null;
 }
 
 export function createControllers(s: ApiServices) {
@@ -141,12 +141,62 @@ export function createControllers(s: ApiServices) {
     monitoringLogs: async (req: FastifyRequest<{ Querystring: { limit?: string; bot?: string } }>) =>
       s.repos.infra.getRecentBotLogs(Number(req.query.limit ?? 100), req.query.bot),
     monitoringProviders: async () => s.repos.infra.getProviderHealth(),
-    paymasterStatus: async () => s.txManager?.getStatus() ?? { configured: false },
+    paymasterStatus: async () =>
+      s.txManager?.getPaymasterCompatStatus() ?? {
+        active: s.cfg.KEEPER_EXECUTION_MODE === "PAYMASTER",
+        applicable: s.cfg.KEEPER_EXECUTION_MODE === "PAYMASTER",
+        executionMode: s.cfg.KEEPER_EXECUTION_MODE,
+        configured: false,
+      },
     paymasterOperations: async (req: FastifyRequest<{ Querystring: { limit?: string } }>) =>
       s.repos.infra.getRecentUserOps(Number(req.query.limit ?? 50)),
+    keeperStatus: async () => {
+      if (s.txManager) return s.txManager.getStatus();
+      return {
+        executionMode: s.cfg.KEEPER_EXECUTION_MODE,
+        keeperEoaAddress: s.cfg.KEEPER_SIGNER_ADDRESS,
+        smartAccountAddress: s.cfg.KEEPER_SMART_ACCOUNT_ADDRESS,
+        ethBalanceWei: "0",
+        ethBalanceFormatted: "0",
+        ethBalanceWarning: true,
+        ethBalanceTooLow: s.cfg.KEEPER_EXECUTION_MODE === "DIRECT",
+        canSign: Boolean(s.cfg.KEEPER_SIGNER_PRIVATE_KEY),
+        executionEnabled: s.cfg.BOT_EXECUTION_ENABLED,
+        dryRun: s.cfg.BOT_DRY_RUN || !s.cfg.BOT_EXECUTION_ENABLED,
+        currentGasPriceWei: null,
+        dailyGasSpentWei: s.repos.infra.getDailyGasSpentWei(s.cfg.KEEPER_EXECUTION_MODE).toString(),
+        dailyGasBudgetWei: s.cfg.keeperMaxDailyGasWei.toString(),
+        remainingDailyGasBudgetWei: s.cfg.keeperMaxDailyGasWei.toString(),
+        maxTxCostWei: s.cfg.keeperMaxTxCostWei.toString(),
+        minEthBalanceWei: s.cfg.keeperMinEthBalanceWei.toString(),
+        lowEthBalanceWarningWei: s.cfg.keeperLowEthBalanceWarningWei.toString(),
+        ...s.repos.infra.getKeeperTransactionStats(s.cfg.KEEPER_EXECUTION_MODE),
+        blockingReason: "Protocol discovery not initialized (BROKEX_VAULT_ADDRESS not configured)",
+        paymaster: {
+          active: s.cfg.KEEPER_EXECUTION_MODE === "PAYMASTER",
+          applicable: s.cfg.KEEPER_EXECUTION_MODE === "PAYMASTER",
+          mode: s.cfg.KEEPER_EXECUTION_MODE,
+        },
+      };
+    },
+    keeperOperations: async (
+      req: FastifyRequest<{ Querystring: { mode?: string; status?: string; limit?: string; offset?: string } }>
+    ) => {
+      const modeRaw = req.query.mode?.toUpperCase();
+      const mode = modeRaw === "DIRECT" || modeRaw === "PAYMASTER" ? modeRaw : undefined;
+      return s.repos.infra.getKeeperOperations({
+        mode,
+        status: req.query.status,
+        limit: Number(req.query.limit ?? 50),
+        offset: Number(req.query.offset ?? 0),
+      });
+    },
     botsStatus: async () => {
       const overview = await s.monitoring.getSystemOverview();
-      return overview.bots;
+      return {
+        ...overview.bots,
+        keeper: overview.keeper,
+      };
     },
   };
 }
